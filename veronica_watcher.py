@@ -385,4 +385,41 @@ def deduplicate_by_url(items: list[dict]) -> list[dict]:
 
 
 def main() -> None:
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    seen = load_seen()
+
+    raw_candidates = (
+        fetch_discogs()
+        + fetch_olx()
+        + fetch_okazii()
+        + fetch_targulcartii()
+        + fetch_publi24_and_ursu()
+        + fetch_google_discovery(client)
+    )
+    candidates = deduplicate_by_url(raw_candidates)
+    new_items = [c for c in candidates if c["id"] not in seen]
+
+    print(f"Total candidați găsiți: {len(candidates)} | Noi (nevăzuți): {len(new_items)}")
+
+    matches = []
+    for item in new_items:
+        seen.add(item["id"])
+        try:
+            verdict = evaluate_with_ai(client, item)
+            print(f"  -> [{item['source']}] match={verdict.get('match')} | {item['title'][:60]} | {verdict.get('reason')}")
+            if verdict.get("match"):
+                matches.append((item, verdict))
+        except Exception as e:
+            print(f"[ERR] Eroare AI pentru {item['url']}: {e}")
+
+    if matches:
+        send_email(matches)
+        print(f"Trimis email cu {len(matches)} potriviri.")
+    else:
+        print("Nicio potrivire nouă.")
+
+    save_seen(seen)
+
+
+if __name__ == "__main__":
+    main()
