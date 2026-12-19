@@ -196,4 +196,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    send_email([({"source": "Test", "title": "Veronica Test", "price": "100 lei", "url": "https://discogs.com"}, {"estimated_condition": "VG+", "reason": "Test notificare"})])
+    return
     main()
