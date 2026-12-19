@@ -12,7 +12,8 @@ from google import genai
 from google.genai import types
 
 SEEN_FILE = Path("seen.json")
-USER_AGENT = "VeronicaVinylWatcher/2.0"
+MODEL_NAME = "gemini-3.5-flash-lite"
+USER_AGENT = "VeronicaVinylWatcher/2.1"
 BROWSER_HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -196,7 +197,7 @@ def fetch_targulcartii() -> list[dict]:
             title = link.get_text(strip=True)
             if not title or "veronica" not in (title + " " + href).lower():
                 continue
-            if "/cauta/" in href or href.startswith("#"):
+            if "/cauta/" in href or href.startswith("#") or "vinil" not in href.lower():
                 continue
             full_url = urljoin("https://www.targulcartii.ro", href).split("?")[0]
             items.append({
@@ -215,8 +216,10 @@ def fetch_targulcartii() -> list[dict]:
 # -------------------------
 def fetch_publi24_and_ursu() -> list[dict]:
     items = []
-    sources = [("Publi24", "https://www.publi24.ro", PUBLI24_URLS),
-               ("AnticariatUrsu", "https://anticariat-ursu.ro", ANTICARIAT_URSU_URLS)]
+    sources = [
+        ("Publi24", "https://www.publi24.ro", PUBLI24_URLS),
+        ("AnticariatUrsu", "https://anticariat-ursu.ro", ANTICARIAT_URSU_URLS),
+    ]
     for name, base, urls in sources:
         for search_url in urls:
             r = safe_get(search_url)
@@ -267,7 +270,7 @@ def fetch_google_discovery(client: genai.Client) -> list[dict]:
     )
     try:
         resp = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=MODEL_NAME,
             contents=query_prompt,
             config=types.GenerateContentConfig(
                 tools=[types.Tool(google_search=types.GoogleSearch())]
@@ -341,7 +344,7 @@ Răspunde STRICT în format JSON cu cheile:
 {{"match": true/false, "price_found": "prețul găsit în pagină sau Nespecificat", "estimated_condition": "VG+ / NM / Bună / Necunoscut / Slab", "reason": "explicație scurtă în română"}}
 """
     resp = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model=MODEL_NAME,
         contents=prompt,
         config={"response_mime_type": "application/json"},
     )
@@ -403,9 +406,9 @@ def main() -> None:
 
     matches = []
     for item in new_items:
-        seen.add(item["id"])
         try:
             verdict = evaluate_with_ai(client, item)
+            seen.add(item["id"])
             print(f"  -> [{item['source']}] match={verdict.get('match')} | {item['title'][:60]} | {verdict.get('reason')}")
             if verdict.get("match"):
                 matches.append((item, verdict))
