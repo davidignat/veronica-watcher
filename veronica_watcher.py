@@ -172,6 +172,8 @@ def send_email(matches: list[tuple[dict, dict]]) -> None:
 
 
 def main() -> None:
+    send_email([({"source": "Test", "title": "Veronica Test", "price": "100 lei", "url": "https://discogs.com"}, {"estimated_condition": "VG+", "reason": "Test notificare"})])
+    return
     seen = load_seen()
     candidates = fetch_discogs() + fetch_olx()
     new_items = [c for c in candidates if c["id"] not in seen]
@@ -196,6 +198,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    send_email([({"source": "Test", "title": "Veronica Test", "price": "100 lei", "url": "https://discogs.com"}, {"estimated_condition": "VG+", "reason": "Test notificare"})])
-    return
     main()
